@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM Client Hub Blueprint</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #111827;
+      --panel: #1f2937;
+      --accent: #22d3ee;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e3a5f 0%, var(--bg) 40%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+    h1 { margin-bottom: .4rem; }
+    .subtitle { color: var(--muted); margin-top: 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .card {
+      background: rgba(31, 41, 55, 0.88);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    .card h2 {
+      margin: 0 0 .75rem;
+      color: var(--accent);
+      font-size: 1.1rem;
+    }
+    ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+    li { margin: .3rem 0; }
+    .check { color: var(--ok); font-weight: 600; }
+    .stack-list span {
+      display: inline-block;
+      padding: .3rem .6rem;
+      border: 1px solid #374151;
+      border-radius: 999px;
+      margin: .25rem .35rem .25rem 0;
+      font-size: .9rem;
+      color: #d1d5db;
+    }
+    .prompt {
+      white-space: pre-wrap;
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1rem;
+      font-size: .95rem;
+      margin-top: 1rem;
+    }
+    .back {
+      display: inline-block;
+      margin-top: 1.5rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Dynamic CRM Client Hub Blueprint</h1>
+    <p class="subtitle">A structured feature checklist and AI build prompt for a full client lifecycle dashboard.</p>
+
+    <p class="check">✅ Clients list &nbsp; ✅ Jobs completed &nbsp; ✅ Signed docs &nbsp; ✅ Communication history &nbsp; ✅ Follow-up automation &nbsp; ✅ Lead tracking</p>
+
+    <section class="grid">
+      <article class="card"><h2>1) Clients Dashboard</h2><ul><li>Unified client list</li><li>Contact details, status, score</li><li>Tags, filters, and sorting</li></ul></article>
+      <article class="card"><h2>2) Job / Project Tracker</h2><ul><li>Active vs completed jobs</li><li>Pending/in progress/on-hold/done states</li><li>Deadlines and deliverables</li></ul></article>
+      <article class="card"><h2>3) Centralized Documentation</h2><ul><li>Store contracts/forms</li><li>Timestamp and signer metadata</li><li>Audit-friendly client linkage</li></ul></article>
+      <article class="card"><h2>4) Communication Log</h2><ul><li>Email, call, text history</li><li>Internal notes and handover context</li><li>Searchable activity timeline</li></ul></article>
+      <article class="card"><h2>5) Tasks & Follow-ups</h2><ul><li>Automated reminders</li><li>Due dates and priorities</li><li>Action notifications</li></ul></article>
+      <article class="card"><h2>6) Leads & Pipeline</h2><ul><li>Stage tracking (new → lost)</li><li>Kanban/funnel views</li><li>Conversion visibility</li></ul></article>
+      <article class="card"><h2>7) Marketing & Outreach</h2><ul><li>Email templates & sequences</li><li>Campaign attribution</li><li>Conversion statistics</li></ul></article>
+    </section>
+
+    <section class="card" style="margin-top:1.2rem;">
+      <h2>Existing Products to Evaluate First</h2>
+      <div class="stack-list">
+        <span>HubSpot CRM</span><span>Salesforce</span><span>Zoho CRM</span><span>Pipedrive</span><span>Monday.com CRM</span><span>Notion/Airtable</span>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:1.2rem;">
+      <h2>AI Prompt (Copy/Paste)</h2>
+      <div class="prompt">Build a dynamic CRM Dashboard UI that includes:
+
+• Clients List tab with search/filter/sort and profile drilldown
+• Client Profile with overview, jobs, documents, and communication log
+• Tasks & Follow-ups with automated reminders and priorities
+• Leads Pipeline (kanban/funnel) with stage transitions
+• Notifications and recommended next actions
+• Dynamic backend sync that adapts to database schema changes
+• Export/reporting for clients, job completion, and activity logs
+
+Deliver template code in React + Tailwind (or Vue + Vuetify) with API hooks for SQL backends.</div>
+    </section>
+
+    <a class="back" href="index.html">← Back to Interactive Resume</a>
+  </main>
+</body>
+</html>
