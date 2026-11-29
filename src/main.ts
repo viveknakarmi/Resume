@@ -16,6 +16,8 @@ import { ArcadeWorldRenderer, SmashableProp, VillainEnemy, DroppedItem } from '.
 import { Platform, Ladder } from './engine/physics';
 import { RetroChiptuneAudio } from './engine/audio';
 import { CernoDeskMiniGame } from './engine/deskMinigame';
+import { RashaysSpace } from './engine/rashaysSpace';
+import { CyberWorld3D } from './engine/world3d';
 import {
   CANDIDATE,
   CAREER_ROLES,
@@ -32,6 +34,9 @@ class AutomationCareerQuest {
   private renderer: ArcadeWorldRenderer;
   public audio = new RetroChiptuneAudio();
   private deskMiniGame: CernoDeskMiniGame;
+  private rashaysSpace: RashaysSpace;
+  private world3d: CyberWorld3D | null = null;
+  private is3DMode: boolean = false;
 
   // World dimensions
   private worldWidth = 3500;
@@ -95,7 +100,7 @@ class AutomationCareerQuest {
   private specialMaxCooldown = 6.0;
 
   // Game Lifecycle state
-  private gameState: 'playing' | 'continue' | 'victory' | 'desk_mini_game' = 'playing';
+  private gameState: 'playing' | 'continue' | 'victory' | 'desk_mini_game' | 'rashays_space' = 'playing';
   private continueTimer = 9.9;
   private totalKOs = 0;
 
@@ -121,6 +126,7 @@ class AutomationCareerQuest {
     jump: false,
     punch: false,
     kick: false,
+    special: false,
   };
 
   private animTime = 0;
@@ -178,7 +184,28 @@ class AutomationCareerQuest {
     this.deskMiniGame.onExit = (earnedScore, isFinished) => {
       this.exitDeskMiniGame(earnedScore, isFinished);
     };
+
+    this.rashaysSpace = new RashaysSpace(this.audio);
+    this.rashaysSpace.onHealPlayer = () => {
+      this.player.hp = this.player.maxHp;
+    };
+    this.rashaysSpace.onExit = (earnedScore, isFinished) => {
+      this.exitRashaysSpace(earnedScore, isFinished);
+    };
+
     this.bindDeskCanvasClicks();
+
+    // 3D Cyber World View Mode Toggle
+    const viewModeBtn = document.getElementById('view-mode-btn');
+    viewModeBtn?.addEventListener('click', () => {
+      this.toggleViewMode();
+    });
+
+    window.addEventListener('resize', () => {
+      if (this.is3DMode && this.world3d) {
+        this.world3d.handleResize();
+      }
+    });
 
     // Set initial dossier to Chapter 1 role (2013 Cerno Consulting)
     const initialRole = CAREER_ROLES[0];
@@ -745,6 +772,10 @@ class AutomationCareerQuest {
     this.playTone(620, 'triangle', 0.18);
     this.updateWarpBarActive(lm.id);
 
+    if (this.world3d) {
+      this.world3d.teleportToLandmark(lm.id);
+    }
+
     // Update Live Sidebar Stage Dossier & Component Tabs
     if (lm.type === 'career') {
       const role = CAREER_ROLES.find((r) => r.id === lm.referenceId);
@@ -802,6 +833,140 @@ class AutomationCareerQuest {
     this.keys.down = false;
   }
 
+  public enterRashaysSpace() {
+    this.audio.playCookingSizzle();
+    this.gameState = 'rashays_space';
+    this.rashaysSpace.reset();
+  }
+
+  public exitRashaysSpace(earnedScore: number, isFinished: boolean) {
+    this.score += earnedScore;
+    if (isFinished) {
+      this.completedStages.add('ch3-rashays');
+      this.renderQuestChecklist();
+      const rashaysRole = CAREER_ROLES.find((r) => r.id === 'ch3-rashays');
+      if (rashaysRole) {
+        this.updateSidebarDossier(rashaysRole);
+        this.switchSidebarTab('stage');
+      }
+    }
+    this.gameState = 'playing';
+    this.player.x = 760;
+    this.player.y = 420;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.keys.left = false;
+    this.keys.right = false;
+    this.keys.up = false;
+    this.keys.down = false;
+  }
+
+  public toggleViewMode() {
+    this.is3DMode = !this.is3DMode;
+    const viewModeBtn = document.getElementById('view-mode-btn');
+    const canvas2D = document.getElementById('worldCanvas');
+    const container3D = document.getElementById('container-3d');
+    const controlsHint = document.getElementById('controls-hint');
+
+    if (this.is3DMode) {
+      if (viewModeBtn) {
+        viewModeBtn.innerHTML = '🎮 2D Retro';
+        viewModeBtn.title = 'Switch to 2D Retro Arcade Brawler';
+      }
+      if (canvas2D) canvas2D.style.display = 'none';
+      if (container3D) container3D.style.display = 'block';
+
+      if (!this.world3d && container3D) {
+        this.world3d = new CyberWorld3D(container3D, this.audio);
+        this.world3d.onLandmarkNearby = (lm) => {
+          this.updateWarpBarActive(lm.id);
+          if (lm.type === 'career') {
+            const role = CAREER_ROLES.find((r) => r.id === lm.referenceId);
+            if (role) {
+              const idx = CAREER_ROLES.findIndex((r) => r.id === role.id);
+              if (idx !== -1) {
+                this.currentWorkplaceIndex = idx;
+                this.updateWorkplaceStepperUI();
+              }
+              this.updateSidebarDossier(role);
+              this.completedStages.add(role.id);
+              this.renderQuestChecklist();
+              this.switchSidebarTab('stage');
+            }
+          } else if (lm.type === 'project') {
+            this.switchSidebarTab('projects');
+          } else if (lm.type === 'skills') {
+            this.switchSidebarTab('skills');
+          } else if (lm.type === 'education') {
+            this.switchSidebarTab('education');
+          } else if (lm.type === 'hobbies') {
+            this.switchSidebarTab('hobbies');
+          }
+        };
+      }
+
+      if (this.world3d) {
+        // Synchronize 3D player position with current 2D player position
+        this.world3d.player.x = (this.player.x / this.worldWidth) * 280 + 10;
+        this.world3d.player.z = 0;
+        this.world3d.player.y = 0;
+        this.world3d.player.vx = 0;
+        this.world3d.player.vz = 0;
+        this.world3d.handleResize();
+      }
+
+      if (controlsHint) {
+        controlsHint.innerHTML = `
+          <span><strong>A/D or ◀/▶</strong>: Run East/West</span>
+          <span><strong>W/S or ▲/▼</strong>: Run North/South</span>
+          <span><strong>Space</strong>: Jump</span>
+          <span><strong>J</strong>: Punch Combo</span>
+          <span><strong>K</strong>: Roundhouse Kick</span>
+          <span><strong>L</strong>: Tornado Spin</span>
+          <span><strong>M</strong>: Music</span>
+        `;
+      }
+
+      this.audio.playVictory();
+    } else {
+      if (viewModeBtn) {
+        viewModeBtn.innerHTML = '🌐 3D World';
+        viewModeBtn.title = 'Switch to 3D Cyber World';
+      }
+      if (canvas2D) canvas2D.style.display = 'block';
+      if (container3D) container3D.style.display = 'none';
+
+      if (this.world3d) {
+        // Synchronize 2D player position from 3D player position
+        const clamped3DX = Math.max(10, Math.min(290, this.world3d.player.x));
+        this.player.x = ((clamped3DX - 10) / 280) * this.worldWidth;
+        this.targetCameraX = Math.max(
+          0,
+          Math.min(
+            this.player.x - this.renderer.width * 0.35,
+            this.worldWidth - this.renderer.width
+          )
+        );
+        this.cameraX = this.targetCameraX;
+      }
+
+      if (controlsHint) {
+        controlsHint.innerHTML = `
+          <span><strong>A/D or ◀/▶</strong>: Walk Street</span>
+          <span><strong>W/S or ▲/▼</strong>: Walk Depth (2.5D)</span>
+          <span><strong>E / Enter</strong>: Enter Office / Desk</span>
+          <span><strong>Space</strong>: Jump</span>
+          <span><strong>J-J-J</strong>: Punch / Stamp</span>
+          <span><strong>K</strong>: Kick / Flag</span>
+          <span><strong>L</strong>: Special / Post</span>
+          <span><strong>M</strong>: Music</span>
+        `;
+      }
+
+      this.audio.playTalkChime();
+    }
+  }
+
   private bindDeskCanvasClicks() {
     const canvas = this.renderer.canvas;
     const handlePointerAction = (clientX: number, clientY: number) => {
@@ -813,10 +978,19 @@ class AutomationCareerQuest {
 
       if (this.gameState === 'desk_mini_game') {
         this.deskMiniGame.handleClick(x, y);
-      } else if (this.gameState === 'playing' && this.nearbyLandmark?.id === 'mark-cerno') {
-        const sx = 200 - this.cameraX;
-        if (x >= sx - 40 && x <= sx + 180 && y >= 120 && y <= 480) {
-          this.enterDeskMiniGame();
+      } else if (this.gameState === 'rashays_space') {
+        this.rashaysSpace.handleClick(x, y);
+      } else if (this.gameState === 'playing') {
+        if (this.nearbyLandmark?.id === 'mark-cerno') {
+          const sx = 200 - this.cameraX;
+          if (x >= sx - 40 && x <= sx + 180 && y >= 120 && y <= 480) {
+            this.enterDeskMiniGame();
+          }
+        } else if (this.nearbyLandmark?.id === 'mark-rashays') {
+          const sx = 700 - this.cameraX;
+          if (x >= sx - 40 && x <= sx + 180 && y >= 120 && y <= 480) {
+            this.enterRashaysSpace();
+          }
         }
       }
     };
@@ -1600,10 +1774,31 @@ class AutomationCareerQuest {
         return;
       }
 
-      // 2. Doorway interaction check: if near Cerno and pressing E, Enter, or W/Up
+      // 2. If in RASHAYS walkable space, route inputs & movement
+      if (this.gameState === 'rashays_space') {
+        if (e.key === 'Escape') {
+          this.exitRashaysSpace(this.rashaysSpace.totalScoreEarned, this.rashaysSpace.isCompleted);
+          return;
+        }
+        if (this.rashaysSpace.handleKey(e.key)) {
+          e.preventDefault();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') this.keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') this.keys.right = true;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') this.keys.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') this.keys.down = true;
+        return;
+      }
+
+      // 3. Doorway interaction check: if near Cerno or RASHAYS and pressing E or Enter
       if (this.nearbyLandmark?.id === 'mark-cerno') {
         if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') {
           this.enterDeskMiniGame();
+          return;
+        }
+      } else if (this.nearbyLandmark?.id === 'mark-rashays') {
+        if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') {
+          this.enterRashaysSpace();
           return;
         }
       }
@@ -1617,6 +1812,8 @@ class AutomationCareerQuest {
       } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         this.keys.down = true;
       } else if (e.key === ' ') {
+        this.keys.jump = true;
+        if (this.is3DMode) return;
         if (this.gameState === 'continue') {
           this.revivePlayer();
           return;
@@ -1631,18 +1828,24 @@ class AutomationCareerQuest {
           this.playTone(360, 'square', 0.1);
         }
       } else if (e.key === 'j' || e.key === 'J') {
+        this.keys.punch = true;
+        if (this.is3DMode) return;
         if (this.gameState === 'continue') {
           this.revivePlayer();
           return;
         }
         this.triggerAttack('punch');
       } else if (e.key === 'k' || e.key === 'K') {
+        this.keys.kick = true;
+        if (this.is3DMode) return;
         if (this.gameState === 'continue') {
           this.revivePlayer();
           return;
         }
         this.triggerAttack('kick');
       } else if (e.key === 'l' || e.key === 'L') {
+        this.keys.special = true;
+        if (this.is3DMode) return;
         this.triggerSpecialAttack();
       } else if (e.key === 'm' || e.key === 'M') {
         const isMuted = this.audio.toggleMute();
@@ -1665,6 +1868,14 @@ class AutomationCareerQuest {
         this.keys.up = false;
       } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         this.keys.down = false;
+      } else if (e.key === ' ') {
+        this.keys.jump = false;
+      } else if (e.key === 'j' || e.key === 'J') {
+        this.keys.punch = false;
+      } else if (e.key === 'k' || e.key === 'K') {
+        this.keys.kick = false;
+      } else if (e.key === 'l' || e.key === 'L') {
+        this.keys.special = false;
       }
     });
 
@@ -1696,9 +1907,14 @@ class AutomationCareerQuest {
 
     touchUp?.addEventListener('touchstart', (e) => {
       e.preventDefault();
-      if (this.gameState === 'playing' && this.nearbyLandmark?.id === 'mark-cerno') {
-        this.enterDeskMiniGame();
-        return;
+      if (this.gameState === 'playing') {
+        if (this.nearbyLandmark?.id === 'mark-cerno') {
+          this.enterDeskMiniGame();
+          return;
+        } else if (this.nearbyLandmark?.id === 'mark-rashays') {
+          this.enterRashaysSpace();
+          return;
+        }
       }
       this.keys.up = true;
     });
@@ -1716,8 +1932,14 @@ class AutomationCareerQuest {
 
     touchPunch?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      this.keys.punch = true;
+      if (this.is3DMode) return;
       if (this.gameState === 'desk_mini_game') {
         this.deskMiniGame.triggerAction('approve');
+        return;
+      }
+      if (this.gameState === 'rashays_space') {
+        this.rashaysSpace.interact();
         return;
       }
       if (this.gameState === 'continue') {
@@ -1726,11 +1948,20 @@ class AutomationCareerQuest {
       }
       this.triggerAttack('punch');
     });
+    touchPunch?.addEventListener('touchend', () => {
+      this.keys.punch = false;
+    });
 
     touchKick?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      this.keys.kick = true;
+      if (this.is3DMode) return;
       if (this.gameState === 'desk_mini_game') {
         this.deskMiniGame.triggerAction('flag');
+        return;
+      }
+      if (this.gameState === 'rashays_space') {
+        this.rashaysSpace.interact();
         return;
       }
       if (this.gameState === 'continue') {
@@ -1739,11 +1970,20 @@ class AutomationCareerQuest {
       }
       this.triggerAttack('kick');
     });
+    touchKick?.addEventListener('touchend', () => {
+      this.keys.kick = false;
+    });
 
     touchSpecial?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      this.keys.special = true;
+      if (this.is3DMode) return;
       if (this.gameState === 'desk_mini_game') {
         this.deskMiniGame.triggerAction('post');
+        return;
+      }
+      if (this.gameState === 'rashays_space') {
+        this.rashaysSpace.interact();
         return;
       }
       if (this.gameState === 'continue') {
@@ -1752,15 +1992,24 @@ class AutomationCareerQuest {
       }
       this.triggerSpecialAttack();
     });
+    touchSpecial?.addEventListener('touchend', () => {
+      this.keys.special = false;
+    });
 
     touchJump?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      this.keys.jump = true;
+      if (this.is3DMode) return;
       if (this.gameState === 'desk_mini_game') {
         if (this.deskMiniGame.isCompleted) {
           this.exitDeskMiniGame(this.deskMiniGame.totalScoreEarned, this.deskMiniGame.isCompleted);
         } else {
           this.deskMiniGame.triggerAction('post');
         }
+        return;
+      }
+      if (this.gameState === 'rashays_space') {
+        this.rashaysSpace.interact();
         return;
       }
       if (this.gameState === 'continue') {
@@ -1772,6 +2021,9 @@ class AutomationCareerQuest {
         this.player.isGrounded = false;
         this.playTone(360, 'square', 0.1);
       }
+    });
+    touchJump?.addEventListener('touchend', () => {
+      this.keys.jump = false;
     });
 
     // Canvas click to revive or return from victory
@@ -1785,8 +2037,18 @@ class AutomationCareerQuest {
   }
 
   private update(dt: number) {
+    if (this.is3DMode && this.world3d) {
+      this.world3d.update(dt, this.keys);
+      return;
+    }
+
     if (this.gameState === 'desk_mini_game') {
       this.deskMiniGame.update(dt);
+      return;
+    }
+
+    if (this.gameState === 'rashays_space') {
+      this.rashaysSpace.update(dt, this.keys);
       return;
     }
 
@@ -2079,9 +2341,25 @@ class AutomationCareerQuest {
   }
 
   private render() {
+    if (this.is3DMode && this.world3d) {
+      this.world3d.render();
+      return;
+    }
+
     if (this.gameState === 'desk_mini_game') {
       this.renderer.ctx.save();
       this.deskMiniGame.render(
+        this.renderer.ctx,
+        this.renderer.width,
+        this.renderer.height
+      );
+      this.renderer.ctx.restore();
+      return;
+    }
+
+    if (this.gameState === 'rashays_space') {
+      this.renderer.ctx.save();
+      this.rashaysSpace.render(
         this.renderer.ctx,
         this.renderer.width,
         this.renderer.height

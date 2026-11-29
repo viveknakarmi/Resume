@@ -1204,6 +1204,9 @@
         </div>
       </div>
       <div class="header-nav">
+        <button id="view-mode-btn" class="btn" style="border-color: #00f0ff; color: #00f0ff; font-weight: 800;" title="Switch between 2D Retro and 3D Cyber World">
+          🌐 3D World
+        </button>
         <button id="music-toggle-btn" class="btn" title="Toggle Retro Video Game Music (M)">
           🎵 BGM: ON
         </button>
@@ -1219,11 +1222,12 @@
     <!-- Split-Screen / Mobile Full-Viewport Workspace -->
     <div id="main-workspace">
       <!-- Left: Interactive Career Action Platformer Canvas -->
-      <div id="game-viewport">
+      <div id="game-viewport" style="position: relative;">
         <!-- Quick Warp Ribbon -->
         <div id="warp-bar"></div>
 
         <canvas id="worldCanvas"></canvas>
+        <div id="container-3d" style="display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 2;"></div>
 
         <!-- Desktop Controls Hint -->
         <div id="controls-hint">

@@ -697,6 +697,30 @@ export class ArcadeWorldRenderer {
           ctx.strokeStyle = isNearby ? '#34d399' : '#10b981';
           ctx.lineWidth = isNearby ? 3.5 : 2;
           ctx.strokeRect(doorX, doorY, doorW, doorH);
+        } else if (lm.id === 'mark-rashays') {
+          // Open Time Machine Doorway into RASHAYS Dining HQ & Kitchen!
+          const glowGrad = ctx.createLinearGradient(doorX, doorY, doorX, buildingBottomY);
+          glowGrad.addColorStop(0, '#78350f');
+          glowGrad.addColorStop(0.5, '#f59e0b');
+          glowGrad.addColorStop(1, '#fef08a');
+          ctx.fillStyle = glowGrad;
+          ctx.fillRect(doorX, doorY, doorW, doorH);
+
+          // Chef hat & restaurant counter silhouette inside doorway
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(doorX + 6, buildingBottomY - 24, doorW - 12, 24); // counter
+          ctx.beginPath();
+          ctx.arc(doorX + doorW / 2, buildingBottomY - 36, 12, 0, Math.PI * 2); // Chef silhouette
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('👨‍🍳', doorX + doorW / 2, buildingBottomY - 26);
+
+          // Glowing door frame
+          ctx.strokeStyle = isNearby ? '#fbbf24' : '#f59e0b';
+          ctx.lineWidth = isNearby ? 3.5 : 2;
+          ctx.strokeRect(doorX, doorY, doorW, doorH);
         } else {
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(doorX, doorY, doorW, doorH);
@@ -749,11 +773,18 @@ export class ArcadeWorldRenderer {
         let inspectionText = 'INSPECTING WORKPLACE';
         let badgeColor = '#00f0ff';
         let badgeTextColor = '#05070e';
+        let badgeW = 140;
 
         if (lm.id === 'mark-cerno') {
           inspectionText = '⏳ [E] ENTER 2013 CERNO DESK';
           badgeColor = '#10b981';
           badgeTextColor = '#ffffff';
+          badgeW = 180;
+        } else if (lm.id === 'mark-rashays') {
+          inspectionText = '⏳ [E] ENTER RASHAYS HQ';
+          badgeColor = '#f59e0b';
+          badgeTextColor = '#05070e';
+          badgeW = 180;
         } else if (lm.type === 'education') {
           inspectionText = '🎓 VIEWING EDUCATION';
         } else if (lm.type === 'skills') {
@@ -764,7 +795,6 @@ export class ArcadeWorldRenderer {
           inspectionText = '🚀 VIEWING PROJECTS';
         }
 
-        const badgeW = lm.id === 'mark-cerno' ? 180 : 140;
         ctx.fillStyle = badgeColor;
         ctx.fillRect(sx + lm.w / 2 - badgeW / 2, buildingBottomY - 95, badgeW, 20);
         ctx.font = '900 10px sans-serif';

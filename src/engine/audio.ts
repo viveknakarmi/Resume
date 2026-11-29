@@ -597,8 +597,42 @@ export class RetroChiptuneAudio {
     // Crisp mechanical mouse button click
     this.playTone(800, 'square', 0.02, 0.1);
   }
+
+  public playTalkChime() {
+    // GTA-style dialogue pop/talk blip
+    this.playTone(587.33, 'triangle', 0.08, 0.14); // D5
+    setTimeout(() => this.playTone(880.0, 'sine', 0.12, 0.15), 50); // A5
+  }
+
+  public playCookingSizzle() {
+    // Kitchen grill sizzle sound
+    this.playTone(180, 'sawtooth', 0.15, 0.16);
+    setTimeout(() => this.playTone(260, 'square', 0.18, 0.14), 40);
+    setTimeout(() => this.playTone(520, 'sine', 0.2, 0.1), 90);
+  }
+
+  public playCoffeeBrew() {
+    // Espresso machine bubbling / pouring sound
+    this.playTone(420, 'sine', 0.1, 0.12);
+    setTimeout(() => this.playTone(540, 'triangle', 0.12, 0.14), 60);
+    setTimeout(() => this.playTone(660, 'sine', 0.15, 0.12), 120);
+  }
+
+  public playJumpSound() {
+    this.playJump();
+  }
+
+  public playPunchSound() {
+    this.playPunch();
+  }
+
+  public playKickSound() {
+    this.playKick();
+  }
 }
 
 // Backward compatibility alias
 export const AudioManager = RetroChiptuneAudio;
+export const RetroAudioSystem = RetroChiptuneAudio;
+export type RetroAudioSystem = RetroChiptuneAudio;
 
