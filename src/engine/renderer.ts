@@ -677,16 +677,38 @@ export class ArcadeWorldRenderer {
         const doorX = sx + lm.w / 2 - doorW / 2;
         const doorY = buildingBottomY - doorH;
 
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(doorX, doorY, doorW, doorH);
-        ctx.strokeStyle = isNearby ? '#00f0ff' : lm.color;
-        ctx.lineWidth = isNearby ? 3 : 2;
-        ctx.strokeRect(doorX, doorY, doorW, doorH);
+        if (lm.id === 'mark-cerno') {
+          // Open Time Machine Doorway into 2013 Cerno Office!
+          const glowGrad = ctx.createLinearGradient(doorX, doorY, doorX, buildingBottomY);
+          glowGrad.addColorStop(0, '#064e3b');
+          glowGrad.addColorStop(0.5, '#10b981');
+          glowGrad.addColorStop(1, '#34d399');
+          ctx.fillStyle = glowGrad;
+          ctx.fillRect(doorX, doorY, doorW, doorH);
 
-        // Door industrial slats & hazard caution stripes
-        for (let dy = doorY + 8; dy < buildingBottomY; dy += 12) {
-          ctx.fillStyle = (Math.floor(dy / 12) % 2 === 0) ? '#f59e0b' : '#1e293b';
-          ctx.fillRect(doorX + 2, dy, doorW - 4, 6);
+          // Office desk & CRT monitor silhouette inside doorway
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(doorX + 8, buildingBottomY - 22, doorW - 16, 22); // desk
+          ctx.fillRect(doorX + 16, buildingBottomY - 38, 22, 16); // CRT monitor
+          ctx.fillStyle = '#38bdf8'; // glowing Navision screen
+          ctx.fillRect(doorX + 18, buildingBottomY - 36, 18, 12);
+
+          // Glowing door frame
+          ctx.strokeStyle = isNearby ? '#34d399' : '#10b981';
+          ctx.lineWidth = isNearby ? 3.5 : 2;
+          ctx.strokeRect(doorX, doorY, doorW, doorH);
+        } else {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(doorX, doorY, doorW, doorH);
+          ctx.strokeStyle = isNearby ? '#00f0ff' : lm.color;
+          ctx.lineWidth = isNearby ? 3 : 2;
+          ctx.strokeRect(doorX, doorY, doorW, doorH);
+
+          // Door industrial slats & hazard caution stripes
+          for (let dy = doorY + 8; dy < buildingBottomY; dy += 12) {
+            ctx.fillStyle = (Math.floor(dy / 12) % 2 === 0) ? '#f59e0b' : '#1e293b';
+            ctx.fillRect(doorX + 2, dy, doorW - 4, 6);
+          }
         }
       }
 
@@ -725,18 +747,31 @@ export class ArcadeWorldRenderer {
       if (isNearby) {
         const pulse = 1 + Math.sin(Date.now() * 0.009) * 0.12;
         let inspectionText = 'INSPECTING WORKPLACE';
-        if (lm.type === 'education') inspectionText = '🎓 VIEWING EDUCATION';
-        else if (lm.type === 'skills') inspectionText = '⚡ EXPLORING SKILLS';
-        else if (lm.type === 'hobbies') inspectionText = '🎯 EXPLORING HOBBIES';
-        else if (lm.type === 'project') inspectionText = '🚀 VIEWING PROJECTS';
+        let badgeColor = '#00f0ff';
+        let badgeTextColor = '#05070e';
 
-        ctx.fillStyle = '#00f0ff';
-        ctx.fillRect(sx + lm.w / 2 - 70, buildingBottomY - 95, 140, 20);
+        if (lm.id === 'mark-cerno') {
+          inspectionText = '⏳ [E] ENTER 2013 CERNO DESK';
+          badgeColor = '#10b981';
+          badgeTextColor = '#ffffff';
+        } else if (lm.type === 'education') {
+          inspectionText = '🎓 VIEWING EDUCATION';
+        } else if (lm.type === 'skills') {
+          inspectionText = '⚡ EXPLORING SKILLS';
+        } else if (lm.type === 'hobbies') {
+          inspectionText = '🎯 EXPLORING HOBBIES';
+        } else if (lm.type === 'project') {
+          inspectionText = '🚀 VIEWING PROJECTS';
+        }
+
+        const badgeW = lm.id === 'mark-cerno' ? 180 : 140;
+        ctx.fillStyle = badgeColor;
+        ctx.fillRect(sx + lm.w / 2 - badgeW / 2, buildingBottomY - 95, badgeW, 20);
         ctx.font = '900 10px sans-serif';
-        ctx.fillStyle = '#05070e';
+        ctx.fillStyle = badgeTextColor;
         ctx.fillText(inspectionText, sx + lm.w / 2, buildingBottomY - 81);
 
-        ctx.strokeStyle = '#00f0ff';
+        ctx.strokeStyle = badgeColor;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(sx + lm.w / 2, buildingBottomY + 35, 36 * pulse, 12 * pulse, 0, 0, Math.PI * 2);

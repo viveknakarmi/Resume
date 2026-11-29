@@ -15,6 +15,7 @@
 import { ArcadeWorldRenderer, SmashableProp, VillainEnemy, DroppedItem } from './engine/renderer';
 import { Platform, Ladder } from './engine/physics';
 import { RetroChiptuneAudio } from './engine/audio';
+import { CernoDeskMiniGame } from './engine/deskMinigame';
 import {
   CANDIDATE,
   CAREER_ROLES,
@@ -30,6 +31,7 @@ import {
 class AutomationCareerQuest {
   private renderer: ArcadeWorldRenderer;
   public audio = new RetroChiptuneAudio();
+  private deskMiniGame: CernoDeskMiniGame;
 
   // World dimensions
   private worldWidth = 3500;
@@ -40,7 +42,7 @@ class AutomationCareerQuest {
 
   // Player state
   private player = {
-    x: 2180, // Start near Present Day AI Lab
+    x: 180, // Start at Chapter 1: 2013 Cerno Consulting
     y: 420,  // On street depth
     jumpY: 0,
     w: 28,
@@ -93,7 +95,7 @@ class AutomationCareerQuest {
   private specialMaxCooldown = 6.0;
 
   // Game Lifecycle state
-  private gameState: 'playing' | 'continue' | 'victory' = 'playing';
+  private gameState: 'playing' | 'continue' | 'victory' | 'desk_mini_game' = 'playing';
   private continueTimer = 9.9;
   private totalKOs = 0;
 
@@ -104,6 +106,7 @@ class AutomationCareerQuest {
   private score = 98400;
   private timeSeconds = 99;
   private timeTimer = 0;
+  private peaceGraceTimer = 4.0; // Initial calm grace period where villains don't attack
 
   // Camera
   private cameraX = 0;
@@ -128,8 +131,8 @@ class AutomationCareerQuest {
   // Game Entities
   private smashables: SmashableProp[] = [];
   private villains: VillainEnemy[] = [];
-  private completedStages: Set<string> = new Set(['ch8-now']); // Present unlocked by default
-
+  private completedStages: Set<string> = new Set(['ch1-cerno']); // Starts at Chapter 1 Cerno
+ 
   // DOM Elements
   private warpBar = document.getElementById('warp-bar');
   private sideBadge = document.getElementById('side-badge');
@@ -148,7 +151,7 @@ class AutomationCareerQuest {
   private btnPrevWorkplace = document.getElementById('btn-prev-workplace') as HTMLButtonElement | null;
   private btnNextWorkplace = document.getElementById('btn-next-workplace') as HTMLButtonElement | null;
   private btnTeleportWorkplace = document.getElementById('btn-teleport-workplace') as HTMLButtonElement | null;
-  private currentWorkplaceIndex = 7; // Present Day role (ch8-now) is index 7
+  private currentWorkplaceIndex = 0; // Starts at Chapter 1: 2013 Cerno Consulting
   private completedCountEl = document.getElementById('completed-count');
   private executiveModal = document.getElementById('executive-modal');
 
@@ -171,11 +174,18 @@ class AutomationCareerQuest {
     this.bindInputs();
     this.initMusicControls();
 
-    // Set initial dossier to Present Day role
-    const presentRole = CAREER_ROLES.find((r) => r.id === 'ch8-now');
-    if (presentRole) {
-      this.updateSidebarDossier(presentRole);
+    this.deskMiniGame = new CernoDeskMiniGame(this.audio);
+    this.deskMiniGame.onExit = (earnedScore, isFinished) => {
+      this.exitDeskMiniGame(earnedScore, isFinished);
+    };
+    this.bindDeskCanvasClicks();
+
+    // Set initial dossier to Chapter 1 role (2013 Cerno Consulting)
+    const initialRole = CAREER_ROLES[0];
+    if (initialRole) {
+      this.updateSidebarDossier(initialRole);
     }
+    this.updateWarpBarActive('mark-cerno');
     this.renderQuestChecklist();
 
     this.startLoop();
@@ -721,6 +731,7 @@ class AutomationCareerQuest {
     this.player.vy = 0;
     this.player.jumpVy = 0;
     this.player.isGrounded = true;
+    this.peaceGraceTimer = 3.0; // Grace period after teleporting
 
     this.targetCameraX = Math.max(
       0,
@@ -761,6 +772,65 @@ class AutomationCareerQuest {
       this.switchSidebarTab('projects');
       this.toggleMobileDrawer(true);
     }
+  }
+
+  public enterDeskMiniGame() {
+    this.audio.playTerminalChime();
+    this.gameState = 'desk_mini_game';
+    this.deskMiniGame.reset();
+  }
+
+  public exitDeskMiniGame(earnedScore: number, isFinished: boolean) {
+    this.score += earnedScore;
+    if (isFinished) {
+      this.completedStages.add('ch1-cerno');
+      this.renderQuestChecklist();
+      const cernoRole = CAREER_ROLES.find((r) => r.id === 'ch1-cerno');
+      if (cernoRole) {
+        this.updateSidebarDossier(cernoRole);
+        this.switchSidebarTab('stage');
+      }
+    }
+    this.gameState = 'playing';
+    this.player.x = 260;
+    this.player.y = 420;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.keys.left = false;
+    this.keys.right = false;
+    this.keys.up = false;
+    this.keys.down = false;
+  }
+
+  private bindDeskCanvasClicks() {
+    const canvas = this.renderer.canvas;
+    const handlePointerAction = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (clientX - rect.left) * scaleX;
+      const y = (clientY - rect.top) * scaleY;
+
+      if (this.gameState === 'desk_mini_game') {
+        this.deskMiniGame.handleClick(x, y);
+      } else if (this.gameState === 'playing' && this.nearbyLandmark?.id === 'mark-cerno') {
+        const sx = 200 - this.cameraX;
+        if (x >= sx - 40 && x <= sx + 180 && y >= 120 && y <= 480) {
+          this.enterDeskMiniGame();
+        }
+      }
+    };
+
+    canvas.addEventListener('click', (e) => {
+      handlePointerAction(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        const touch = e.touches[0];
+        handlePointerAction(touch.clientX, touch.clientY);
+      }
+    }, { passive: true });
   }
 
   private updateWarpBarActive(activeId: string) {
@@ -1518,6 +1588,26 @@ class AutomationCareerQuest {
 
   private bindInputs() {
     window.addEventListener('keydown', (e) => {
+      // 1. If in desk mini game, route inputs directly
+      if (this.gameState === 'desk_mini_game') {
+        if (e.key === 'Escape') {
+          this.exitDeskMiniGame(this.deskMiniGame.totalScoreEarned, this.deskMiniGame.isCompleted);
+          return;
+        }
+        if (this.deskMiniGame.handleKey(e.key)) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      // 2. Doorway interaction check: if near Cerno and pressing E, Enter, or W/Up
+      if (this.nearbyLandmark?.id === 'mark-cerno') {
+        if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') {
+          this.enterDeskMiniGame();
+          return;
+        }
+      }
+
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         this.keys.left = true;
       } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
@@ -1606,6 +1696,10 @@ class AutomationCareerQuest {
 
     touchUp?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      if (this.gameState === 'playing' && this.nearbyLandmark?.id === 'mark-cerno') {
+        this.enterDeskMiniGame();
+        return;
+      }
       this.keys.up = true;
     });
     touchUp?.addEventListener('touchend', () => {
@@ -1622,6 +1716,10 @@ class AutomationCareerQuest {
 
     touchPunch?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      if (this.gameState === 'desk_mini_game') {
+        this.deskMiniGame.triggerAction('approve');
+        return;
+      }
       if (this.gameState === 'continue') {
         this.revivePlayer();
         return;
@@ -1631,6 +1729,10 @@ class AutomationCareerQuest {
 
     touchKick?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      if (this.gameState === 'desk_mini_game') {
+        this.deskMiniGame.triggerAction('flag');
+        return;
+      }
       if (this.gameState === 'continue') {
         this.revivePlayer();
         return;
@@ -1640,11 +1742,27 @@ class AutomationCareerQuest {
 
     touchSpecial?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      if (this.gameState === 'desk_mini_game') {
+        this.deskMiniGame.triggerAction('post');
+        return;
+      }
+      if (this.gameState === 'continue') {
+        this.revivePlayer();
+        return;
+      }
       this.triggerSpecialAttack();
     });
 
     touchJump?.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      if (this.gameState === 'desk_mini_game') {
+        if (this.deskMiniGame.isCompleted) {
+          this.exitDeskMiniGame(this.deskMiniGame.totalScoreEarned, this.deskMiniGame.isCompleted);
+        } else {
+          this.deskMiniGame.triggerAction('post');
+        }
+        return;
+      }
       if (this.gameState === 'continue') {
         this.revivePlayer();
         return;
@@ -1667,6 +1785,11 @@ class AutomationCareerQuest {
   }
 
   private update(dt: number) {
+    if (this.gameState === 'desk_mini_game') {
+      this.deskMiniGame.update(dt);
+      return;
+    }
+
     if (this.gameState === 'continue') {
       this.continueTimer -= dt;
       if (this.continueTimer <= 0) {
@@ -1801,6 +1924,10 @@ class AutomationCareerQuest {
     this.cameraX += (this.targetCameraX - this.cameraX) * 0.1;
 
     // 4. Update Villains AI & Combat Attack against Player
+    if (this.peaceGraceTimer > 0) {
+      this.peaceGraceTimer -= dt;
+    }
+
     for (const v of this.villains) {
       v.animTime += dt;
 
@@ -1811,7 +1938,20 @@ class AutomationCareerQuest {
 
       if (v.state === 'hit') {
         v.hitTimer -= dt;
-        if (v.hitTimer <= 0) v.state = 'patrol';
+        if (v.hitTimer <= 0) {
+          v.state = 'patrol';
+          v.attackTimer = 0; // Reset attack timer after getting hit
+        }
+        continue;
+      }
+
+      // If peace grace timer is active, all villains simply patrol peacefully
+      if (this.peaceGraceTimer > 0) {
+        v.state = 'patrol';
+        v.attackTimer = 0;
+        v.x += Math.sin(v.animTime * 1.5) * 15 * dt;
+        v.x = Math.max(30, Math.min(v.x, this.worldWidth - 50));
+        v.y = Math.max(minStreetY, Math.min(v.y, maxStreetY));
         continue;
       }
 
@@ -1820,19 +1960,21 @@ class AutomationCareerQuest {
       const dy = this.player.y - v.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
 
-      if (dist < 280) {
-        // Track and advance toward Vivek
+      // Only alert & advance if Vivek gets close (within 150px)
+      if (dist < 150) {
+        // Track and advance toward Vivek with deliberate brawler pacing
         v.state = 'advance';
         v.facingLeft = dx < 0;
 
-        const speed = v.type === 'boss' ? 75 : 105;
+        const speed = v.type === 'boss' ? 55 : 75;
         v.x += Math.sign(dx) * speed * dt;
-        v.y += Math.sign(dy) * (speed * 0.5) * dt;
+        v.y += Math.sign(dy) * (speed * 0.4) * dt;
 
-        // Attack if in close melee range
-        if (dist < 46 && Math.abs(dy) < 28) {
+        // Attack only when in tight melee range AND on the same depth lane
+        if (dist < 42 && Math.abs(dy) < 18) {
           v.attackTimer += dt;
-          if (v.attackTimer >= 0.95) {
+          // Generous 2.0s windup delay before throwing a punch (gives player plenty of time to strike first!)
+          if (v.attackTimer >= 2.0) {
             v.attackTimer = 0;
             v.state = 'attack';
 
@@ -1842,7 +1984,7 @@ class AutomationCareerQuest {
               this.player.hp = Math.max(0, this.player.hp - dmg);
               this.player.isHurt = true;
               this.player.hurtTimer = 0.35;
-              this.player.invincibleTimer = 0.9;
+              this.player.invincibleTimer = 1.2;
               this.player.vx = this.player.x > v.x ? 240 : -240;
               this.renderer.screenShake(v.type === 'boss' ? 14 : 7, 0.25);
               this.playHurtSound();
@@ -1860,13 +2002,20 @@ class AutomationCareerQuest {
             }
 
             setTimeout(() => {
-              if (v.state === 'attack') v.state = 'patrol';
-            }, 300);
+              if (v.state === 'attack') {
+                v.state = 'patrol';
+                v.attackTimer = -1.2; // 1.2s post-attack cooldown before another attack
+              }
+            }, 350);
           }
+        } else {
+          // If not in close melee range, decay attack timer so they don't instant-punch upon arrival
+          v.attackTimer = Math.max(0, v.attackTimer - dt * 0.5);
         }
       } else {
         v.state = 'patrol';
-        v.x += Math.sin(v.animTime * 2) * 20 * dt;
+        v.attackTimer = 0;
+        v.x += Math.sin(v.animTime * 1.5) * 15 * dt;
       }
 
       v.x = Math.max(30, Math.min(v.x, this.worldWidth - 50));
@@ -1930,6 +2079,17 @@ class AutomationCareerQuest {
   }
 
   private render() {
+    if (this.gameState === 'desk_mini_game') {
+      this.renderer.ctx.save();
+      this.deskMiniGame.render(
+        this.renderer.ctx,
+        this.renderer.width,
+        this.renderer.height
+      );
+      this.renderer.ctx.restore();
+      return;
+    }
+
     this.renderer.ctx.save();
 
     // 0. Camera Screen Shake
