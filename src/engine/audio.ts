@@ -579,6 +579,24 @@ export class RetroChiptuneAudio {
       setTimeout(() => this.playTone(freq, 'sine', 0.16, 0.16), idx * 60);
     });
   }
+
+  public playEmailSend() {
+    // Outlook 2013 swoosh sound (rising sweep + airy chime)
+    this.playTone(440, 'triangle', 0.08, 0.12);
+    setTimeout(() => this.playTone(660, 'sine', 0.1, 0.15), 40);
+    setTimeout(() => this.playTone(880, 'sine', 0.18, 0.18), 80);
+  }
+
+  public playFilingSound() {
+    // Windows file move / folder drop click
+    this.playTone(320, 'square', 0.05, 0.14);
+    setTimeout(() => this.playTone(480, 'triangle', 0.08, 0.12), 40);
+  }
+
+  public playMouseClick() {
+    // Crisp mechanical mouse button click
+    this.playTone(800, 'square', 0.02, 0.1);
+  }
 }
 
 // Backward compatibility alias

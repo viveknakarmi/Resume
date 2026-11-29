@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
+    "dev": "cp index.source.html index.html 2>/dev/null; vite",
+    "build": "cp index.source.html index.html && tsc && vite build && cp dist/index.html index.html && cp dist/index.html docs/index.html",
     "preview": "vite preview",
     "test": "vitest run"
   },

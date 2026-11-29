@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Vivek Anand Nakarmi | Double Dragon Career Quest & Resume</title>
+  <style>
+    :root {
+      --bg-dark: #040714;
+      --bg-card: rgba(13, 19, 33, 0.95);
+      --border-card: rgba(56, 189, 248, 0.35);
+      --accent-cyan: #00f0ff;
+      --accent-emerald: #10b981;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #f59e0b;
+      --accent-teal: #38f8d4;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navigation Header */
+    header {
+      height: 52px;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(7, 10, 20, 0.95);
+      border-bottom: 1.5px solid rgba(0, 240, 255, 0.3);
+      z-index: 50;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent-cyan), #f43f5e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: #000;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.5);
+    }
+
+    .brand-text h1 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+
+    .brand-text p {
+      font-size: 0.72rem;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.3), rgba(244, 63, 94, 0.4));
+      border-color: var(--accent-cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    }
+
+    /* Main Split-Screen Workspace */
+    #main-workspace {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    /* Left Game World Viewport */
+    #game-viewport {
+      flex: 1;
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Quick-Warp Ribbon */
+    #warp-bar {
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      right: 12px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      z-index: 40;
+      padding: 0 4px;
+    }
+
+    #warp-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .warp-chip {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cbd5e1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .warp-chip:hover {
+      background: rgba(30, 45, 75, 0.95);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    .warp-chip.active {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 240, 255, 0.25);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+    }
+
+    canvas#worldCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Desktop Controls Hint */
+    #controls-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      z-index: 30;
+      display: flex;
+      gap: 12px;
+    }
+
+    #controls-hint strong {
+      color: var(--accent-cyan);
+    }
+
+    /* Mobile Virtual Touch Controls */
+    #touch-controls {
+      display: none;
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 40;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: rgba(30, 45, 75, 0.85);
+      border: 1.5px solid rgba(0, 240, 255, 0.4);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .touch-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Right Live Achievement & Career Quest Sidebar */
+    #quest-sidebar {
+      width: 390px;
+      min-width: 360px;
+      height: 100%;
+      background: rgba(10, 15, 26, 0.96);
+      border-left: 2px solid rgba(0, 240, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      z-index: 35;
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .sidebar-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.8);
+      flex-shrink: 0;
+    }
+
+    .sidebar-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @media (min-width: 901px) {
+      #drawer-toggle-indicator {
+        display: none !important;
+      }
+      #drawer-handle-bar {
+        cursor: default !important;
+      }
+    }
+
+    /* Sidebar Tabs with smooth horizontal scroll */
+    .sidebar-tabs {
+      display: flex;
+      flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(5, 8, 16, 0.85);
+      padding: 0 4px;
+    }
+
+    .sidebar-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sidebar-tab-btn {
+      flex: 0 0 auto;
+      padding: 10px 10px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sidebar-tab-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .sidebar-tab-btn.active {
+      color: var(--accent-cyan);
+      border-bottom-color: var(--accent-cyan);
+      background: rgba(0, 240, 255, 0.1);
+    }
+
+    /* Workplace Component Stepper */
+    .workplace-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+    }
+
+    .stepper-btn {
+      background: rgba(30, 45, 75, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cbd5e1;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .stepper-btn:hover:not(:disabled) {
+      background: rgba(0, 240, 255, 0.25);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    .stepper-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .stepper-info {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      text-align: center;
+    }
+
+    /* Component Headers & Filter Pills */
+    .component-intro {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .filter-pills-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 12px;
+      padding-bottom: 2px;
+    }
+
+    .filter-pills-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    .filter-pill.active {
+      background: rgba(0, 240, 255, 0.25);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+    }
+
+    /* Skill Card Component */
+    .skill-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      transition: all 0.15s ease;
+    }
+
+    .skill-card:hover {
+      border-color: #a855f7;
+      background: rgba(168, 85, 247, 0.08);
+    }
+
+    .skill-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .skill-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .skill-level-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(168, 85, 247, 0.2);
+      border: 1px solid #a855f7;
+      color: #d8b4fe;
+    }
+
+    .skill-category-tag {
+      font-size: 0.7rem;
+      color: var(--accent-teal);
+      margin-bottom: 6px;
+    }
+
+    .skill-desc {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    /* Education Component Cards */
+    .edu-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .edu-card:hover {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.06);
+    }
+
+    .edu-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+
+    .edu-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .edu-year-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid #fbbf24;
+      color: #fde68a;
+    }
+
+    .edu-inst {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #f59e0b;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .edu-details {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* Hobbies Component Cards */
+    .hobby-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(74, 222, 128, 0.25);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      transition: all 0.15s ease;
+    }
+
+    .hobby-card:hover {
+      border-color: #4ade80;
+      background: rgba(74, 222, 128, 0.06);
+    }
+
+    .hobby-icon {
+      font-size: 1.6rem;
+      line-height: 1;
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hobby-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .hobby-desc {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .hobby-impact {
+      font-size: 0.72rem;
+      color: #86efac;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+      overflow-y: auto;
+      padding: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .sidebar-content-area::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .sidebar-content-area::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.3);
+      border-radius: 3px;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Live Dossier Card inside Sidebar */
+    .side-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+
+    .side-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.25;
+    }
+
+    .side-subtitle {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent-teal);
+      margin-top: 4px;
+      margin-bottom: 12px;
+    }
+
+    .metric-callout {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.03), rgba(0, 240, 255, 0.08));
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+
+    .metric-callout-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .metric-callout-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .side-body {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    .side-body ul {
+      margin: 8px 0 14px 18px;
+      list-style-type: square;
+    }
+
+    .side-body li {
+      margin-bottom: 6px;
+    }
+
+    .tech-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+
+    .tech-pill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+    }
+
+    .tech-pill.highlight {
+      background: rgba(0, 240, 255, 0.12);
+      border-color: var(--accent-cyan);
+      color: #55f3fd;
+    }
+
+    /* Quest Log Achievement Checklist */
+    .quest-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quest-item:hover {
+      background: rgba(30, 45, 75, 0.4);
+      border-color: var(--accent-cyan);
+    }
+
+    .quest-item.completed {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .quest-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .quest-status-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #64748b;
+      color: #94a3b8;
+    }
+
+    .quest-item.completed .quest-status-badge {
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.15);
+    }
+
+    /* Executive Printable Resume Modal (for printing) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    /* Executive Document & PDF View (Standard Corporate Styling) */
+    #executive-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #executive-modal.open {
+      display: flex;
+    }
+
+    #executive-modal .dossier-card {
+      max-width: 860px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      padding: 38px 44px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.55;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .pdf-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .doc-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .pdf-btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pdf-action-btn {
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .pdf-action-btn.primary {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+
+    .pdf-action-btn.primary:hover {
+      background: #0369a1;
+    }
+
+    .pdf-action-btn.secondary {
+      background: #f8fafc;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .pdf-action-btn.secondary:hover {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    .doc-header {
+      background: none !important;
+      height: auto !important;
+      padding: 0 0 14px 0 !important;
+      margin: 0 0 20px 0 !important;
+      border: none !important;
+      border-bottom: 2px solid #0f172a !important;
+      display: block !important;
+    }
+
+    .doc-name {
+      font-size: 1.95rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+      margin: 0 0 4px;
+      line-height: 1.2;
+    }
+
+    .doc-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #0284c7;
+      margin-bottom: 8px;
+    }
+
+    .doc-contact {
+      font-size: 0.85rem;
+      color: #475569;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-contact a {
+      color: #0284c7;
+      text-decoration: none;
+    }
+
+    .doc-contact a:hover {
+      text-decoration: underline;
+    }
+
+    .doc-contact .sep {
+      color: #cbd5e1;
+    }
+
+    .doc-section {
+      margin-bottom: 20px;
+    }
+
+    .doc-section-heading {
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #0f172a;
+      border-bottom: 1.5px solid #0f172a;
+      padding-bottom: 4px;
+      margin: 22px 0 12px;
+    }
+
+    .doc-paragraph {
+      font-size: 0.9rem;
+      color: #334155;
+      line-height: 1.65;
+      margin: 0 0 14px;
+    }
+
+    .doc-skill-row {
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .doc-skill-row strong {
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .doc-role-block {
+      margin-bottom: 20px;
+      page-break-inside: avoid;
+    }
+
+    .doc-role-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 2px;
+    }
+
+    .doc-role-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .doc-role-dates {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #475569;
+      white-space: nowrap;
+    }
+
+    .doc-role-company {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #0284c7;
+      margin-bottom: 5px;
+    }
+
+    .doc-role-summary {
+      font-size: 0.87rem;
+      color: #475569;
+      font-style: italic;
+      margin-bottom: 6px;
+    }
+
+    .doc-bullet-list {
+      margin: 4px 0 8px 18px;
+      padding: 0;
+      font-size: 0.87rem;
+      color: #334155;
+      line-height: 1.55;
+    }
+
+    .doc-bullet-list li {
+      margin-bottom: 4px;
+    }
+
+    .doc-project-subitem {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 8px 0 6px 14px;
+    }
+
+    .doc-project-title {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+
+    .doc-project-desc {
+      font-size: 0.83rem;
+      color: #475569;
+      line-height: 1.5;
+      margin-bottom: 4px;
+    }
+
+    .doc-project-tech {
+      font-size: 0.78rem;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .doc-edu-item {
+      margin-bottom: 12px;
+      page-break-inside: avoid;
+    }
+
+    .doc-edu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 2px;
+    }
+
+    .doc-edu-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .doc-edu-year {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .doc-edu-inst {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #0284c7;
+      margin-bottom: 2px;
+    }
+
+    .doc-edu-details {
+      font-size: 0.84rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #executive-modal,
+      #executive-modal * {
+        visibility: visible !important;
+      }
+      #executive-modal {
+        position: absolute !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+      }
+      #executive-modal .dossier-card {
+        background: #ffffff !important;
+        color: #000000 !important;
+        border: none !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        padding: 10mm 14mm !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      a {
+        text-decoration: none !important;
+        color: #000000 !important;
+      }
+    }
+
+    @media (max-width: 900px) {
+      header {
+        height: 48px;
+        padding: 0 10px;
+      }
+      .brand-text h1 {
+        font-size: 0.85rem;
+      }
+      .brand-text p {
+        display: none;
+      }
+      .header-nav {
+        gap: 6px;
+      }
+      .header-nav .btn {
+        padding: 5px 8px;
+        font-size: 0.7rem;
+      }
+      #main-workspace {
+        position: relative;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      #game-viewport {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #warp-bar {
+        top: 6px;
+        left: 8px;
+        right: 8px;
+        height: 32px;
+      }
+      .warp-chip {
+        font-size: 0.68rem;
+        padding: 4px 8px;
+      }
+      #quest-sidebar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 84vh;
+        max-height: 84vh;
+        transform: translateY(calc(100% - 44px));
+        transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+        border-left: none;
+        border-top: 2.5px solid var(--accent-cyan);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.9);
+        background: rgba(10, 15, 26, 0.98);
+        backdrop-filter: blur(16px);
+        z-index: 60;
+      }
+      #quest-sidebar.expanded {
+        transform: translateY(0);
+      }
+      #quest-sidebar.expanded #drawer-close-btn {
+        display: inline-flex !important;
+      }
+      #quest-sidebar.expanded + #touch-controls,
+      #quest-sidebar.expanded ~ #game-viewport #touch-controls {
+        display: none !important;
+      }
+      #touch-controls {
+        display: flex;
+        position: absolute;
+        bottom: 54px;
+        left: 8px;
+        right: 8px;
+        justify-content: space-between;
+        align-items: flex-end;
+        pointer-events: none;
+        z-index: 45;
+      }
+      .touch-group.dpad {
+        display: grid;
+        grid-template-columns: 42px 42px 42px;
+        grid-template-rows: 38px 38px;
+        gap: 3px;
+        pointer-events: auto;
+      }
+      #touch-up { grid-column: 2; grid-row: 1; }
+      #touch-left { grid-column: 1; grid-row: 2; }
+      #touch-down { grid-column: 2; grid-row: 2; }
+      #touch-right { grid-column: 3; grid-row: 2; }
+
+      .touch-group.actions {
+        display: flex;
+        gap: 4px;
+        align-items: flex-end;
+        pointer-events: auto;
+      }
+      .touch-btn.action-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        font-size: 10px;
+        font-weight: 900;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      }
+      #controls-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header -->
+    <header>
+      <div class="brand">
+        <div class="avatar-badge">VN</div>
+        <div class="brand-text">
+          <h1>Vivek Anand Nakarmi</h1>
+          <p>Automated Solutions & Data Analytics Leader</p>
+        </div>
+      </div>
+      <div class="header-nav">
+        <button id="music-toggle-btn" class="btn" title="Toggle Retro Video Game Music (M)">
+          🎵 BGM: ON
+        </button>
+        <button id="mobile-dossier-toggle" class="btn primary">
+          📜 Dossier (<span id="mobile-count">1</span>/8)
+        </button>
+        <button id="exec-view-btn" class="btn">
+          📄 PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Split-Screen / Mobile Full-Viewport Workspace -->
+    <div id="main-workspace">
+      <!-- Left: Interactive Career Action Platformer Canvas -->
+      <div id="game-viewport">
+        <!-- Quick Warp Ribbon -->
+        <div id="warp-bar"></div>
+
+        <canvas id="worldCanvas"></canvas>
+
+        <!-- Desktop Controls Hint -->
+        <div id="controls-hint">
+          <span><strong>A/D or ◀/▶</strong>: Walk Street</span>
+          <span><strong>W/S or ▲/▼</strong>: Walk Depth (2.5D)</span>
+          <span><strong>E / Enter</strong>: Enter Office / Desk</span>
+          <span><strong>Space</strong>: Jump</span>
+          <span><strong>J-J-J</strong>: Punch / Stamp</span>
+          <span><strong>K</strong>: Kick / Flag</span>
+          <span><strong>L</strong>: Special / Post</span>
+          <span><strong>M</strong>: Music</span>
+        </div>
+
+        <!-- Mobile Virtual Touch Controls (Thumb Clusters) -->
+        <div id="touch-controls">
+          <div class="touch-group dpad">
+            <button id="touch-up" class="touch-btn">▲</button>
+            <button id="touch-left" class="touch-btn">◀</button>
+            <button id="touch-down" class="touch-btn">▼</button>
+            <button id="touch-right" class="touch-btn">▶</button>
+          </div>
+          <div class="touch-group actions">
+            <button id="touch-special" class="touch-btn action-btn" style="background: linear-gradient(135deg, rgba(168, 85, 247, 0.85), rgba(236, 72, 153, 0.85)); border-color: #ec4899;">SPEC</button>
+            <button id="touch-jump" class="touch-btn action-btn" style="background: rgba(234, 179, 8, 0.7); border-color: #eab308;">JUMP</button>
+            <button id="touch-kick" class="touch-btn action-btn" style="background: rgba(37, 99, 235, 0.75); border-color: #3b82f6;">KICK</button>
+            <button id="touch-punch" class="touch-btn action-btn" style="background: rgba(239, 68, 68, 0.75); border-color: #ef4444;">PUNCH</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right (Desktop) / Sliding Bottom Sheet Drawer (Mobile): Live Quest Log & Achievement Dossier -->
+      <aside id="quest-sidebar">
+        <div id="drawer-handle-bar" class="sidebar-header" style="cursor: pointer;">
+          <div class="sidebar-title">
+            <span>📜 CAREER QUEST LOG</span>
+            <span id="drawer-toggle-indicator" style="font-size: 0.72rem; color: #38bdf8; margin-left: 6px;">▲ Tap to Open</span>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button id="drawer-close-btn" class="btn" style="padding: 3px 8px; font-size: 0.7rem; display: none;">✕ Close</button>
+            <button id="sidebar-pdf-btn" class="btn" style="padding: 3px 8px; font-size: 0.7rem;">🖨️ PDF</button>
+          </div>
+        </div>
+
+        <!-- Sidebar Navigation Tabs -->
+        <div class="sidebar-tabs">
+          <button id="tab-btn-stage" class="sidebar-tab-btn active" data-tab="stage">
+            🏢 Work
+          </button>
+          <button id="tab-btn-skills" class="sidebar-tab-btn" data-tab="skills">
+            ⚡ Skills
+          </button>
+          <button id="tab-btn-education" class="sidebar-tab-btn" data-tab="education">
+            🎓 Education
+          </button>
+          <button id="tab-btn-hobbies" class="sidebar-tab-btn" data-tab="hobbies">
+            🎯 Hobbies
+          </button>
+          <button id="tab-btn-projects" class="sidebar-tab-btn" data-tab="projects">
+            🚀 Projects
+          </button>
+          <button id="tab-btn-quests" class="sidebar-tab-btn" data-tab="quests">
+            🏆 Quests (<span id="completed-count">1</span>/8)
+          </button>
+        </div>
+
+        <!-- Sidebar Tab Panes -->
+        <div class="sidebar-content-area">
+          <!-- Pane 1: Single Workplace Career Dossier -->
+          <div id="pane-stage" class="tab-pane active">
+            <div class="workplace-stepper">
+              <button id="btn-prev-workplace" class="stepper-btn" disabled>◀ Prev Role</button>
+              <div id="workplace-step-info" class="stepper-info">Workplace 1 of 8</div>
+              <button id="btn-next-workplace" class="stepper-btn">Next Role ▶</button>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <div id="side-badge" class="side-badge" style="color: #10b981; border-color: #10b981; background: rgba(16, 185, 129, 0.14);">2013 • Mar 2013 – Jun 2013</div>
+              <button id="btn-teleport-workplace" class="btn" style="padding: 2px 8px; font-size: 0.68rem; border-color: var(--accent-cyan); color: #38bdf8;">🎯 Jump In World</button>
+            </div>
+
+            <h2 id="side-title" class="side-title">Financial Systems Intern</h2>
+            <div id="side-subtitle" class="side-subtitle">Cerno — St. Leonards, Sydney</div>
+
+            <div id="side-metric-box" class="metric-callout">
+              <div id="side-metric-title" class="metric-callout-title">★ Key Metric: General Ledger Reconciliations</div>
+              <div id="side-metric-sub" class="metric-callout-sub">Commenced career in financial accounting systems, ledger verification, and invoice matching.</div>
+            </div>
+
+            <div id="side-body-content" class="side-body"></div>
+            <div id="side-tech-row" class="tech-pill-row"></div>
+          </div>
+
+          <!-- Pane 2: Dedicated Interactive Skills Matrix -->
+          <div id="pane-skills" class="tab-pane">
+            <div class="component-intro">
+              Core technical capabilities, frameworks, and domain expertise developed across 11+ years:
+            </div>
+            <div id="skills-filter-row" class="filter-pills-row">
+              <button class="filter-pill active" data-filter="all">All (25)</button>
+              <button class="filter-pill" data-filter="Automation & AI">🤖 AI & Automation</button>
+              <button class="filter-pill" data-filter="Data Engineering & BI">📊 Data & BI</button>
+              <button class="filter-pill" data-filter="Financial & Payroll Systems">💳 Finance & Payroll</button>
+              <button class="filter-pill" data-filter="Leadership & Governance">👥 Leadership</button>
+            </div>
+            <div id="side-skills-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Pane 3: Dedicated Education & Credentials Hub -->
+          <div id="pane-education" class="tab-pane">
+            <div class="component-intro">
+              Academic degrees, tertiary qualifications, and specialized data analytics credentials:
+            </div>
+            <div id="side-education-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Pane 4: Dedicated Hobbies & Interests Hub -->
+          <div id="pane-hobbies" class="tab-pane">
+            <div class="component-intro">
+              Personal interests, creative pursuits, and outdoor recreation that fuel analytical problem-solving:
+            </div>
+            <div id="side-hobbies-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Pane 5: Signature Projects Hub -->
+          <div id="pane-projects" class="tab-pane">
+            <div class="component-intro">
+              6 Production Technical Projects Engineered and Deployed by Vivek:
+            </div>
+            <div id="side-projects-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Pane 6: Career Achievements Quest Log -->
+          <div id="pane-quests" class="tab-pane">
+            <div class="component-intro">
+              Defeat street villains, smash bottleneck crates, or inspect stage gates to master each career milestone:
+            </div>
+            <div id="quest-checklist-container">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Executive Printable Resume Modal (Opens via PDF View button) -->
+    <div id="executive-modal" class="modal-overlay">
+      <div class="dossier-card">
+        <!-- Floating/Top Print Control Bar (Hidden on print) -->
+        <div class="pdf-toolbar no-print">
+          <span class="doc-badge">Curriculum Vitae • Executive Profile</span>
+          <div class="pdf-btn-group">
+            <button id="exec-print-btn" class="pdf-action-btn primary">Print / Save as PDF</button>
+            <button id="exec-close-btn" class="pdf-action-btn secondary">Close</button>
+          </div>
+        </div>
+
+        <div class="doc-header">
+          <h1 class="doc-name">Vivek Anand Nakarmi</h1>
+          <div class="doc-title">Automated Solutions Specialist & Data Analytics Leader</div>
+          <div class="doc-contact">
+            <span>Sydney, NSW, Australia</span>
+            <span class="sep">•</span>
+            <a href="https://www.linkedin.com/in/vivek-nakarmi" target="_blank">linkedin.com/in/vivek-nakarmi</a>
+            <span class="sep">•</span>
+            <a href="https://github.com/vivek-nakarmi" target="_blank">github.com/vivek-nakarmi</a>
+          </div>
+        </div>
+
+        <!-- 1. Executive Summary on Top -->
+        <section class="doc-section">
+          <h2 class="doc-section-heading">Executive Summary</h2>
+          <p id="exec-profile-summary" class="doc-paragraph"></p>
+        </section>
+
+        <!-- 2. Skills Next -->
+        <section class="doc-section">
+          <h2 class="doc-section-heading">Core Competencies & Technical Skills</h2>
+          <div id="exec-skills-grid"></div>
+        </section>
+
+        <!-- 3. Professional Experience with Projects on Each Role -->
+        <section class="doc-section">
+          <h2 class="doc-section-heading">Professional Experience</h2>
+          <div id="exec-career-list"></div>
+        </section>
+
+        <!-- 4. Education That's It -->
+        <section class="doc-section">
+          <h2 class="doc-section-heading">Education & Credentials</h2>
+          <div id="exec-education-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
