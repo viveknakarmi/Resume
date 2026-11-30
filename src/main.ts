@@ -17,6 +17,7 @@ import { Platform, Ladder } from './engine/physics';
 import { RetroChiptuneAudio } from './engine/audio';
 import { CernoDeskMiniGame } from './engine/deskMinigame';
 import { RashaysWorld3D } from './engine/rashays3d';
+import { RashaysDollhouse } from './engine/rashaysDollhouse';
 import {
   CANDIDATE,
   CAREER_ROLES,
@@ -34,6 +35,8 @@ class AutomationCareerQuest {
   public audio = new RetroChiptuneAudio();
   private deskMiniGame: CernoDeskMiniGame;
   private rashays3d: RashaysWorld3D | null = null;
+  private rashaysDollhouse: RashaysDollhouse | null = null;
+  public defeatedVillainIds: Set<string> = new Set();
 
   // World dimensions
   private worldWidth = 3500;
@@ -438,18 +441,58 @@ class AutomationCareerQuest {
         animTime: 0,
       },
       {
-        id: 'v-3',
-        name: 'Overpayment Glitch',
+        id: 'v-3-grunt',
+        name: 'Copy-Paste Grunt',
         type: 'thug',
         stageRefId: 'ch3-rashays',
-        x: 1000,
-        y: 400,
+        x: 740,
+        y: 410,
         w: 24,
         h: 44,
         vx: 0,
         vy: 0,
-        hp: 3,
-        maxHp: 3,
+        hp: 2,
+        maxHp: 2,
+        state: 'patrol',
+        facingLeft: true,
+        attackTimer: 0,
+        hitTimer: 0,
+        koTimer: 0,
+        animTime: 0,
+      },
+      {
+        id: 'v-3-boss',
+        name: 'Formula Error Boss',
+        type: 'boss',
+        stageRefId: 'ch3-rashays',
+        x: 830,
+        y: 440,
+        w: 36,
+        h: 56,
+        vx: 0,
+        vy: 0,
+        hp: 4,
+        maxHp: 4,
+        state: 'patrol',
+        facingLeft: true,
+        attackTimer: 0,
+        hitTimer: 0,
+        koTimer: 0,
+        animTime: 0,
+      },
+      {
+        id: 'v-3-gremlin',
+        name: 'Late-Pay Gremlin',
+        type: 'thug',
+        stageRefId: 'ch3-rashays',
+        x: 910,
+        y: 410,
+        w: 22,
+        h: 40,
+        vx: 0,
+        vy: 0,
+        hp: 2,
+        maxHp: 2,
         state: 'patrol',
         facingLeft: true,
         attackTimer: 0,
@@ -670,18 +713,26 @@ class AutomationCareerQuest {
         if (v.hp <= 0) {
           v.state = 'ko';
           v.koTimer = 0;
+          this.defeatedVillainIds.add(v.id);
           this.score += v.type === 'boss' ? 100000 : 35000;
           this.totalKOs++;
           this.playKOSound();
           this.renderer.spawnHitSpark(v.x, v.y - 30, 'KO!');
 
-          this.completedStages.add(v.stageRefId);
+          if (v.stageRefId === 'ch3-rashays') {
+            const rashaysVillains = this.villains.filter((rv) => rv.stageRefId === 'ch3-rashays');
+            if (rashaysVillains.every((rv) => rv.hp <= 0)) {
+              this.completedStages.add('ch3-rashays');
+            }
+          } else {
+            this.completedStages.add(v.stageRefId);
+          }
           this.renderQuestChecklist();
 
           const role = CAREER_ROLES.find((r) => r.id === v.stageRefId);
           if (role) this.updateSidebarDossier(role);
 
-          if (v.type === 'boss') {
+          if (v.id === 'v-8' || (v.type === 'boss' && v.stageRefId === 'ch8-now')) {
             this.triggerVictory();
           }
         }
@@ -819,23 +870,25 @@ class AutomationCareerQuest {
     const container3D = document.getElementById('container-3d');
     const warpBar = document.getElementById('warp-bar');
     const controlsHint = document.getElementById('controls-hint');
-    if (canvas2D) canvas2D.style.display = 'none';
-    if (container3D) container3D.style.display = 'block';
+    if (canvas2D) canvas2D.style.display = 'block';
+    if (container3D) container3D.style.display = 'none';
     if (warpBar) warpBar.style.display = 'none';
     if (controlsHint) controlsHint.style.display = 'none';
 
-    if (!this.rashays3d && container3D) {
-      this.rashays3d = new RashaysWorld3D(container3D, this.audio);
-      this.rashays3d.onHealPlayer = () => {
-        this.player.hp = this.player.maxHp;
-      };
-      this.rashays3d.onExit = (earnedScore, isFinished) => {
+    if (!this.rashaysDollhouse) {
+      this.rashaysDollhouse = new RashaysDollhouse(this.renderer.canvas, this.audio);
+      this.rashaysDollhouse.onExit = (earnedScore, isFinished) => {
         this.exitRashaysSpace(earnedScore, isFinished);
       };
-    } else if (this.rashays3d) {
-      this.rashays3d.reset();
-      this.rashays3d.handleResize();
+    } else {
+      this.rashaysDollhouse.reset();
     }
+
+    this.rashaysDollhouse.streetUnlocks = {
+      invoicing: this.defeatedVillainIds.has('v-3-grunt'),
+      fairwork: this.defeatedVillainIds.has('v-3-boss'),
+      payroll: this.defeatedVillainIds.has('v-3-gremlin'),
+    };
   }
 
   public exitRashaysSpace(earnedScore: number, isFinished: boolean) {
@@ -878,15 +931,15 @@ class AutomationCareerQuest {
     const canvas = this.renderer.canvas;
     const handlePointerAction = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
+      const scaleX = this.renderer.width / rect.width;
+      const scaleY = this.renderer.height / rect.height;
       const x = (clientX - rect.left) * scaleX;
       const y = (clientY - rect.top) * scaleY;
 
       if (this.gameState === 'desk_mini_game') {
         this.deskMiniGame.handleClick(x, y);
       } else if (this.gameState === 'rashays_space') {
-        this.rashays3d?.interact();
+        this.rashaysDollhouse?.handleCanvasClick(x, y);
       } else if (this.gameState === 'playing') {
         if (this.nearbyLandmark?.id === 'mark-cerno') {
           const sx = 200 - this.cameraX;
@@ -1283,11 +1336,49 @@ class AutomationCareerQuest {
     if (this.sideMetricSub) this.sideMetricSub.textContent = role.summary;
 
     if (this.sideBodyContent) {
+      const isRashays = role.id === 'ch3-rashays';
+      const dollhouse = this.rashaysDollhouse;
+      const invDone = dollhouse?.stationsCompleted.invoicing;
+      const fwDone = dollhouse?.stationsCompleted.fairwork;
+      const payDone = dollhouse?.stationsCompleted.payroll;
+
+      let storyBehindHtml = '';
+      if (isRashays) {
+        const stories: string[] = [];
+        if (invDone) {
+          stories.push('<li><strong>VBA Macro Invoicing:</strong> 5–6 hours of weekly manual key-entry automated down to 15 minutes with custom Excel VBA macros. Generic accounting window bulk-imported 15+ venue invoices directly into store trays.</li>');
+        }
+        if (fwDone) {
+          stories.push('<li><strong>Fair Work Award Compliance:</strong> Rigorously interpreted Restaurant Industry Award 2020 (Clause 24.4) for Sunday penalty rates and casual loadings. Zero compliance flags or underpayment discrepancies.</li>');
+        }
+        if (payDone) {
+          stories.push('<li><strong>100+ Staff Friday Payroll Run:</strong> Systematic Friday 5:00 PM cutoff execution across all venues. 100+ hospitality staff paid accurately and on time, every single week.</li>');
+        }
+
+        if (stories.length > 0) {
+          storyBehindHtml = `
+            <div style="margin-top: 12px; padding: 10px; background: rgba(34, 197, 94, 0.12); border-left: 3px solid #22c55e; border-radius: 4px;">
+              <strong style="color: #4ade80; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px;">The Story Behind It (2.5D Dollhouse Unlocked):</strong>
+              <ul style="margin: 6px 0 0 16px; padding: 0; font-size: 0.8rem; color: #cbd5e1; line-height: 1.4;">
+                ${stories.join('')}
+              </ul>
+            </div>
+          `;
+        } else {
+          storyBehindHtml = `
+            <div style="margin-top: 12px; padding: 10px; background: rgba(245, 158, 11, 0.12); border-left: 3px solid #f59e0b; border-radius: 4px; font-size: 0.8rem; color: #fbbf24; line-height: 1.4;">
+              ⚡ <strong>Origin Scene:</strong> Enter the RASHAYS Office on the street (Press [E]) to interact with the 2.5D cutaway stations and unlock the stories behind each milestone.
+            </div>
+          `;
+        }
+      }
+
       this.sideBodyContent.innerHTML = `
         <h4 style="color: #cbd5e1; margin-bottom: 6px; font-size: 0.88rem;">Key Core Responsibilities & Impact:</h4>
         <ul>
           ${role.responsibilities.map((r) => `<li>${r}</li>`).join('')}
         </ul>
+        ${storyBehindHtml}
       `;
     }
 
@@ -1311,8 +1402,18 @@ class AutomationCareerQuest {
 
     this.questContainer.innerHTML = CAREER_ROLES.map((role) => {
       const isCompleted = this.completedStages.has(role.id);
-      const linkedVillain = this.villains.find((v) => v.stageRefId === role.id);
-      const isVillainKO = linkedVillain ? linkedVillain.hp <= 0 : false;
+      const linkedVillains = this.villains.filter((v) => v.stageRefId === role.id);
+      const isVillainKO = linkedVillains.length > 0 && linkedVillains.every((v) => v.hp <= 0);
+
+      let villainLabel = '';
+      if (linkedVillains.length > 1) {
+        const koCount = linkedVillains.filter((v) => v.hp <= 0).length;
+        villainLabel = `${linkedVillains.map((v) => v.name).join(', ')} (${koCount}/${linkedVillains.length} KO)`;
+      } else if (linkedVillains.length === 1) {
+        villainLabel = `${linkedVillains[0].name} (${isVillainKO ? 'KO' : 'Active'})`;
+      } else {
+        villainLabel = 'Secured';
+      }
 
       return `
         <div class="quest-item ${isCompleted ? 'completed' : ''}" data-role-id="${role.id}">
@@ -1327,7 +1428,7 @@ class AutomationCareerQuest {
           </div>
           <div style="font-size: 0.76rem; color: #94a3b8;">
             Villain: <span style="color: ${isVillainKO ? '#4ade80' : '#f43f5e'}; font-weight: 700;">
-              ${linkedVillain ? linkedVillain.name : 'Secured'} (${isVillainKO ? 'KO' : 'Active'})
+              ${villainLabel}
             </span>
           </div>
         </div>
@@ -1583,6 +1684,7 @@ class AutomationCareerQuest {
         if (v.hp <= 0) {
           v.state = 'ko';
           v.koTimer = 0;
+          this.defeatedVillainIds.add(v.id);
           this.score += v.type === 'boss' ? 150000 : 40000;
           this.totalKOs++;
           this.playKOSound();
@@ -1590,7 +1692,14 @@ class AutomationCareerQuest {
           this.renderer.spawnHitSpark(hitX, hitY, 'KO!');
 
           // Complete milestone in Quest Log
-          this.completedStages.add(v.stageRefId);
+          if (v.stageRefId === 'ch3-rashays') {
+            const rashaysVillains = this.villains.filter((rv) => rv.stageRefId === 'ch3-rashays');
+            if (rashaysVillains.every((rv) => rv.hp <= 0)) {
+              this.completedStages.add('ch3-rashays');
+            }
+          } else {
+            this.completedStages.add(v.stageRefId);
+          }
           this.renderQuestChecklist();
 
           // Sync active sidebar dossier
@@ -1599,7 +1708,7 @@ class AutomationCareerQuest {
             this.updateSidebarDossier(role);
           }
 
-          if (v.type === 'boss') {
+          if (v.id === 'v-8' || (v.type === 'boss' && v.stageRefId === 'ch8-now')) {
             this.triggerVictory();
           }
         } else {
@@ -1681,18 +1790,22 @@ class AutomationCareerQuest {
         return;
       }
 
-      // 2. If in RASHAYS 3D walkable space, route inputs & movement
+      // 2. If in RASHAYS 2.5D Dollhouse cutaway space, route inputs & movement
       if (this.gameState === 'rashays_space') {
         if (e.key === 'Escape') {
-          this.exitRashaysSpace(this.rashays3d?.totalScoreEarned || 0, this.rashays3d?.isCompleted || false);
+          if (this.rashaysDollhouse && this.rashaysDollhouse.activeModal !== 'none') {
+            this.rashaysDollhouse.activeModal = 'none';
+          } else {
+            this.exitRashaysSpace(this.rashaysDollhouse?.totalScoreEarned || 0, this.rashaysDollhouse?.isFinished || false);
+          }
+          return;
+        }
+        if (this.rashaysDollhouse?.handleKeyDown(e.key)) {
+          e.preventDefault();
           return;
         }
         if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') {
-          this.rashays3d?.interact();
-          return;
-        }
-        if (e.key === ' ') {
-          this.keys.jump = true;
+          this.rashaysDollhouse?.interact();
           return;
         }
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') this.keys.left = true;
@@ -1846,7 +1959,7 @@ class AutomationCareerQuest {
         return;
       }
       if (this.gameState === 'rashays_space') {
-        this.rashays3d?.interact();
+        this.rashaysDollhouse?.interact();
         return;
       }
       if (this.gameState === 'continue') {
@@ -1867,7 +1980,7 @@ class AutomationCareerQuest {
         return;
       }
       if (this.gameState === 'rashays_space') {
-        this.rashays3d?.interact();
+        this.rashaysDollhouse?.interact();
         return;
       }
       if (this.gameState === 'continue') {
@@ -1888,7 +2001,7 @@ class AutomationCareerQuest {
         return;
       }
       if (this.gameState === 'rashays_space') {
-        this.rashays3d?.interact();
+        this.rashaysDollhouse?.interact();
         return;
       }
       if (this.gameState === 'continue') {
@@ -1913,7 +2026,7 @@ class AutomationCareerQuest {
         return;
       }
       if (this.gameState === 'rashays_space') {
-        this.rashays3d?.interact();
+        this.rashaysDollhouse?.interact();
         return;
       }
       if (this.gameState === 'continue') {
@@ -1947,7 +2060,13 @@ class AutomationCareerQuest {
     }
 
     if (this.gameState === 'rashays_space') {
-      this.rashays3d?.update(dt, this.keys);
+      this.rashaysDollhouse?.update(dt, {
+        left: this.keys.left,
+        right: this.keys.right,
+        up: this.keys.up,
+        down: this.keys.down,
+        interact: this.keys.punch || this.keys.special,
+      });
       return;
     }
 
@@ -2252,7 +2371,7 @@ class AutomationCareerQuest {
     }
 
     if (this.gameState === 'rashays_space') {
-      this.rashays3d?.render();
+      this.rashaysDollhouse?.render();
       return;
     }
 
@@ -2419,7 +2538,7 @@ class AutomationCareerQuest {
 function initGame() {
   const canvas = document.getElementById('worldCanvas') as HTMLCanvasElement;
   if (!canvas) throw new Error('worldCanvas element not found');
-  new AutomationCareerQuest(canvas);
+  (window as any).__automationQuest = new AutomationCareerQuest(canvas);
 }
 
 if (document.readyState === 'loading') {
